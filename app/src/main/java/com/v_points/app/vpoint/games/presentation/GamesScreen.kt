@@ -1,6 +1,7 @@
 package com.v_points.app.vpoint.games.presentation
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,11 +28,16 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import coil.size.Dimension
 import com.v_points.app.ui_core.components.day.GameUiModel
 import com.v_points.app.ui_core.components.day.GamesListCardV4
 import com.v_points.app.ui_core.components.participant.ParticipantsCardCompactV2
 import com.v_points.app.ui_core.components.participant.PlayerUiModel
 import com.v_points.app.ui_core.components.participant.TeamParticipantsUiModel
+import com.v_points.app.ui_core.components.serve_stats.ServeStatsTable
+import com.v_points.app.ui_core.components.serve_stats.ServeStatsTransposedTable
+import com.v_points.app.ui_core.components.serve_stats.mockStats
+import ir.mahozad.android.component.Alignment
 import kotlinx.coroutines.launch
 
 @Composable
@@ -49,7 +55,7 @@ fun GamesScreenContent(
     onAction: (GameScreenAction) -> Unit,
 ) {
     val tabs = listOf("Игры", "Подачи", "Оценка")
-    val pagerState = rememberPagerState(pageCount = { tabs.size })
+    val pagerState = rememberPagerState(pageCount = { tabs.size }, initialPage = 2)
     val coroutineScope = rememberCoroutineScope()
 
     Column(
@@ -106,15 +112,17 @@ fun GamesScreenContent(
             }
             val data = state.gamesContentState as? GamesContentState.Content ?: return@Column
 
-            HorizontalPager(state = pagerState) { page ->
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.padding(horizontal = 16.dp)
+            ) { page ->
                 when (page) {
                     0 -> {
                         Column(
                             Modifier
                                 .fillMaxSize()
                                 .verticalScroll(rememberScrollState())
-                                .padding(PaddingValues(top = 8.dp, bottom = 24.dp))
-                                .padding(horizontal = 16.dp),
+                                .padding(PaddingValues(top = 8.dp, bottom = 24.dp)),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             ParticipantsCardCompactV2(data.participantsBlock)
@@ -127,10 +135,10 @@ fun GamesScreenContent(
                             Modifier
                                 .fillMaxSize()
                                 .verticalScroll(rememberScrollState())
-                                .padding(PaddingValues(top = 8.dp, bottom = 24.dp))
-                                .padding(horizontal = 16.dp),
+                                .padding(PaddingValues(bottom = 24.dp)),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
+                            ServeStatsTransposedTable(mockStats)
                         }
                     }
 
@@ -138,11 +146,15 @@ fun GamesScreenContent(
                         Column(
                             Modifier
                                 .fillMaxSize()
-                                .verticalScroll(rememberScrollState())
-                                .padding(PaddingValues(top = 8.dp, bottom = 24.dp))
-                                .padding(horizontal = 16.dp),
+                                .padding(PaddingValues(bottom = 24.dp)),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
+                            Box(
+                                modifier = Modifier.fillMaxSize(),
+                                contentAlignment = androidx.compose.ui.Alignment.Center
+                            ) {
+                                ServeStatsTable(modifier = Modifier.fillMaxSize(), mockStats)
+                            }
                         }
                     }
 
