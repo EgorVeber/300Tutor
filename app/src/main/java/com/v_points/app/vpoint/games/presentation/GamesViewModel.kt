@@ -10,9 +10,8 @@ import com.v_points.app.ui_core.components.participant.TeamParticipantsUiModel
 import com.v_points.app.vpoint.fiersote.domain.GameModel
 import com.v_points.app.vpoint.fiersote.domain.UserModel
 import com.v_points.app.vpoint.games.di.GameComponentModel
-import com.v_points.app.vpoint.games.domain.GetAllServeStatsUseCase
 import com.v_points.app.vpoint.games.domain.GetGamesForDayUseCase
-import com.v_points.app.vpoint.games.domain.GetServeStatsForDayUseCase
+import com.v_points.app.vpoint.games.presentation.GameScreenNavigateAction.*
 import com.v_points.app.vpoint.games.presentation.mappers.toGameUiModel
 import com.v_points.app.vpoint.participants.domain.GetParticipantsUseCase
 import kotlinx.coroutines.async
@@ -42,28 +41,32 @@ class GamesViewModel @Inject constructor(
 
     fun onAction(action: GameScreenAction) {
         when (action) {
-            GameScreenAction.OnCreateGameClick -> {
-                val content = screenGameState.gamesContentState as? GamesContentState.Content
-                if (content == null) {
-                    navigateAction.tryEmit(
-                        GameScreenNavigateAction.OnCreateGameClick(
-                            one = listOf(),
-                            two = listOf()
-                        )
-                    )
-                } else {
-                    //TODO Из послденей игры брать
-                    navigateAction.tryEmit(
-                        GameScreenNavigateAction.OnCreateGameClick(
-                            one = content.participantsBlock.teamOnePlayers.map { it.id },
-                            two = content.participantsBlock.teamTwoPlayers.map { it.id }
-                        )
-                    )
-                }
+            GameScreenAction.OnBackClick -> {
+                navigateAction.tryEmit(OnBackClick)
             }
 
-            GameScreenAction.OnBackClick -> {
-                navigateAction.tryEmit(GameScreenNavigateAction.OnBackClick)
+            is GameScreenAction.OnTopBarActionCLick -> {
+                val content = screenGameState.gamesContentState as? GamesContentState.Content
+                if (action.pageIndex == 0) {
+                    if (content == null) {
+                        navigateAction.tryEmit(
+                            OnCreateGameClick(
+                                one = listOf(),
+                                two = listOf()
+                            )
+                        )
+                    } else {
+                        //TODO Из послденей игры брать
+                        navigateAction.tryEmit(
+                            OnCreateGameClick(
+                                one = content.participantsBlock.teamOnePlayers.map { it.id },
+                                two = content.participantsBlock.teamTwoPlayers.map { it.id }
+                            )
+                        )
+                    }
+                } else {
+                    navigateAction.tryEmit(OnCreateServeClick)
+                }
             }
         }
     }

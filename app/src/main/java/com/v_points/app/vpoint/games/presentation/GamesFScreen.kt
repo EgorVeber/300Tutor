@@ -53,6 +53,14 @@ class GamesFScreen : BaseFragment(AppLayout.games_screen) {
                         )
                     )
                 }
+                GameScreenNavigateAction.OnCreateServeClick -> {
+                    navigate(
+                        R.id.action_gamesFScreen_to_createServeFragment,
+                        bundle = bundleOf(
+                            GAME_DAY_ID to gameDayId
+                        )
+                    )
+                }
             }
         }
     }
