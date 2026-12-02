@@ -10,5 +10,7 @@ data class ServeStatUiModel(
     val net: Int,
     val notReception: Int,
     val out: Int,
-    val isMvp: Boolean = false
+    val isMvp: Boolean = false,
+    val isWorst: Boolean = false,
+    val isCurrentUser: Boolean = false // Флаг для текущего пользователя
 )

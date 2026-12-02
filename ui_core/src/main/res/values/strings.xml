@@ -1,6 +1,6 @@
 <resources>
     // BottomMenuItems
-    <string name="bottom_menu_home_title">Игры</string>
+    <string name="bottom_menu_home_title">Игровые дни</string>
     <string name="bottom_menu_test_solution_title">Рейтинг</string>
     <string name="bottom_menu_menu_title">Профиль</string>
 

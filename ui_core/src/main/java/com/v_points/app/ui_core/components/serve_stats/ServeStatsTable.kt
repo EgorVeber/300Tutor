@@ -8,7 +8,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -16,167 +15,279 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
 fun ServeStatsTable(
     modifier: Modifier = Modifier,
-    stats: List<ServeStatUiModel>
+    stats: List<ServeStatUiModel>,
+    statTypes: List<ServeStatType> = ServeStatType.entries
 ) {
-    // Считаем итоги
-    val totalTransitionBall = remember(stats) { stats.sumOf { it.transitionBall } }
-    val totalAce = remember(stats) { stats.sumOf { it.ace } }
-    val totalGrace = remember(stats) { stats.sumOf { it.grace } }
-    val totalNet = remember(stats) { stats.sumOf { it.net } }
-    val totalOut = remember(stats) { stats.sumOf { it.out } }
+    val cellHeight = 40.dp
+    val nameColWidth = 90.dp
+    val paramColWidth = 60.dp
+    val totalColWidth = 60.dp
+    val scrollableWidth = paramColWidth * statTypes.size
 
-    val horizontalScrollState = rememberScrollState()
+    // Цвета для выделения
+    val mvpColor = Color(0xFFB8860B) // Темно-золотой
+    val worstColor = Color(0xFFC62828) // Темно-красный
+    val currentUserBackground = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f) // Легкий фон для вас
 
-    // Фиксированные размеры
-    val nameColWidth = 100.dp
-    val statColWidth = 60.dp
-    val cellHeight = 32.dp
-
-    // Общая ширина таблицы (вычисляется точно)
-    // 1 колонка с именем + 5 колонок со статами
-    val tableWidth = nameColWidth + (statColWidth * 5)
-
-    Box(
+    Row(
         modifier = modifier
             .fillMaxWidth()
-            .horizontalScroll(horizontalScrollState)
+            .border(1.dp, Color.LightGray, RoundedCornerShape(8.dp))
     ) {
-        // Задаем жесткую ширину всей таблице
+        // 1. ЛЕВАЯ ЧАСТЬ (Имена)
         Column(
             modifier = Modifier
-                .width(tableWidth) // Жесткая ширина вместо IntrinsicSize
-                .border(1.dp, Color.LightGray, RoundedCornerShape(8.dp))
+                .width(nameColWidth)
+                .background(MaterialTheme.colorScheme.surfaceVariant)
         ) {
-            // 1. ЗАГОЛОВОК
-            TableRow(backgroundColor = MaterialTheme.colorScheme.surfaceVariant, isHeader = true, rowHeight = cellHeight) {
-                TableCell("Игрок", nameColWidth, isHeader = true)
-                TableCell("Переход", statColWidth, isHeader = true)
-                TableCell("Эйс", statColWidth, isHeader = true)
-                TableCell("Прием", statColWidth, isHeader = true)
-                TableCell("Сетка", statColWidth, isHeader = true)
-                TableCell("Аут", statColWidth, isHeader = true)
+            Box(
+                modifier = Modifier.height(cellHeight).fillMaxWidth().border(0.5.dp, Color.LightGray),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("Игрок", fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1)
             }
 
-            // 2. СПИСОК ИГРОКОВ (Используем обычный Column, а не LazyColumn)
-            Column {
-                stats.forEach { stat ->
-                    val rowColor = if (stat.isMvp) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f) else Color.Transparent
-                    TableRow(backgroundColor = rowColor, rowHeight = cellHeight) {
-                        TableCell(stat.userName, nameColWidth)
-                        TableCell(stat.transitionBall.toString(), statColWidth)
-                        TableCell(stat.ace.toString(), statColWidth)
-                        TableCell(stat.grace.toString(), statColWidth)
-                        TableCell(stat.net.toString(), statColWidth)
-                        TableCell(stat.out.toString(), statColWidth)
-                    }
-                    HorizontalDivider(thickness = 0.5.dp)
+            stats.forEach { stat ->
+                val rowBg = if (stat.isCurrentUser) currentUserBackground else Color.Transparent
+
+                // Цвет и вес шрифта для имени
+                val textColor = when {
+                    stat.isWorst -> worstColor
+                    stat.isMvp -> mvpColor
+                    else -> MaterialTheme.colorScheme.onSurface
+                }
+                val fontWeight = if (stat.isMvp || stat.isWorst || stat.isCurrentUser) FontWeight.Bold else FontWeight.Normal
+
+                Box(
+                    modifier = Modifier
+                        .height(cellHeight)
+                        .fillMaxWidth()
+                        .background(rowBg)
+                        .border(0.5.dp, Color.LightGray)
+                        .padding(horizontal = 4.dp),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    Text(
+                        text = stat.userName,
+                        fontSize = 11.sp,
+                        fontWeight = fontWeight,
+                        color = textColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
+        }
 
-            // 3. ИТОГОВАЯ СТРОКА
-            TableRow(backgroundColor = MaterialTheme.colorScheme.secondaryContainer, isHeader = true, rowHeight = cellHeight) {
-                TableCell("ИТОГО", nameColWidth, isHeader = true)
-                TableCell(totalTransitionBall.toString(), statColWidth, isHeader = true)
-                TableCell(totalAce.toString(), statColWidth, isHeader = true)
-                TableCell(totalGrace.toString(), statColWidth, isHeader = true)
-                TableCell(totalNet.toString(), statColWidth, isHeader = true)
-                TableCell(totalOut.toString(), statColWidth, isHeader = true)
+        // 2. ЦЕНТРАЛЬНАЯ ЧАСТЬ (Параметры)
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .horizontalScroll(rememberScrollState())
+        ) {
+            Column(
+                modifier = Modifier.width(scrollableWidth)
+            ) {
+                Row {
+                    statTypes.forEach { statType ->
+                        Box(
+                            modifier = Modifier
+                                .width(paramColWidth)
+                                .height(cellHeight)
+                                .background(MaterialTheme.colorScheme.surfaceVariant)
+                                .border(0.5.dp, Color.LightGray),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = statType.label,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 10.sp,
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+
+                stats.forEach { stat ->
+                    val rowBg = if (stat.isCurrentUser) currentUserBackground else Color.Transparent
+
+                    // Для параметров выделяем только MVP и Худшего
+                    val paramFontWeight = if (stat.isMvp || stat.isWorst) FontWeight.Bold else FontWeight.Normal
+                    val paramColor = when {
+                        stat.isWorst -> worstColor
+                        stat.isMvp -> mvpColor
+                        else -> MaterialTheme.colorScheme.onSurface
+                    }
+
+                    Row(modifier = Modifier.background(rowBg)) {
+                        statTypes.forEach { statType ->
+                            val value = statType.getValue(stat)
+                            Box(
+                                modifier = Modifier
+                                    .width(paramColWidth)
+                                    .height(cellHeight)
+                                    .border(0.5.dp, Color.LightGray),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = value.toString(),
+                                    fontSize = 12.sp,
+                                    fontWeight = paramFontWeight,
+                                    color = paramColor
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 3. ПРАВАЯ ЧАСТЬ (Итог)
+        Column(
+            modifier = Modifier
+                .width(totalColWidth)
+                .background(MaterialTheme.colorScheme.secondaryContainer)
+        ) {
+            Box(
+                modifier = Modifier.height(cellHeight).fillMaxWidth().border(0.5.dp, Color.LightGray),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("ИТОГ", fontWeight = FontWeight.Bold, fontSize = 10.sp, maxLines = 1)
+            }
+
+            stats.forEach { stat ->
+                var positive = 0
+                var negative = 0
+                statTypes.forEach { type ->
+                    val value = type.getValue(stat)
+                    if (type.isPositive) positive += value else negative += value
+                }
+
+                val rowBg = if (stat.isCurrentUser) currentUserBackground else Color.Transparent
+
+                // Итог выделяем цветом ТОЛЬКО для MVP и Худшего. Обычные - нейтральные.
+                val totalColor = when {
+                    stat.isWorst -> worstColor
+                    stat.isMvp -> mvpColor
+                    else -> MaterialTheme.colorScheme.onSurface // Возвращаем нейтральный цвет
+                }
+
+                // Жирным делаем только MVP и Худшего
+                val totalFontWeight = if (stat.isMvp || stat.isWorst) FontWeight.Bold else FontWeight.Normal
+
+                Box(
+                    modifier = Modifier
+                        .height(cellHeight)
+                        .fillMaxWidth()
+                        .background(rowBg)
+                        .border(0.5.dp, Color.LightGray),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "$positive/$negative",
+                        fontWeight = totalFontWeight,
+                        fontSize = 12.sp,
+                        color = totalColor
+                    )
+                }
             }
         }
     }
 }
+val mockStatsV2 = listOf(
+    // 1. Текущий пользователь (стоит первым). Не MVP, не худший.
+    ServeStatUiModel("1", "u1", "Вы (Иван И.)", 5, 5, 2, 1, 0, 2, isCurrentUser = true),
 
-@Composable
-private fun TableRow(
-    backgroundColor: Color = Color.Transparent,
-    isHeader: Boolean = false,
-    rowHeight: Dp,
-    content: @Composable RowScope.() -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(rowHeight)
-            .background(backgroundColor),
-        verticalAlignment = Alignment.CenterVertically,
-        content = content
-    )
-}
+    // 2. Обычный игрок
+    ServeStatUiModel("2", "u2", "Петр П.", 3, 4, 4, 0, 1, 3),
 
-@Composable
-private fun TableCell(
-    text: String,
-    width: Dp,
-    isHeader: Boolean = false
-) {
-    Text(
-        text = text,
-        modifier = Modifier
-            .width(width)
-            .padding(horizontal = 4.dp),
-        textAlign = TextAlign.Center,
-        fontSize = if (isHeader) 12.sp else 13.sp,
-        fontWeight = if (isHeader) FontWeight.Bold else FontWeight.Normal,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis
-    )
-}
+    // 3. Обычный игрок
+    ServeStatUiModel("3", "u3", "Сидор С.", 1, 2, 1, 0, 5, 5),
 
-@Preview(name = "1. Мало игроков", showBackground = true, widthDp = 400, heightDp = 400)
+    // 4. MVP (жирный золотой текст)
+    ServeStatUiModel("4", "u4", "Алексей А.", 2, 10, 0, 3, 2, 2, isMvp = true),
+
+    // 5. Обычный игрок
+    ServeStatUiModel("5", "u5", "Александр С.", 8, 8, 8, 8, 6, 6),
+
+    // 6. Худший игрок (жирный красный текст)
+    ServeStatUiModel("6", "u6", "Николай К.", 0, 0, 0, 0, 8, 8, isWorst = true),
+
+    // 7. Обычный игрок
+    ServeStatUiModel("7", "u7", "Попов П.", 0, 1, 1, 0, 2, 2),
+
+    // 8. Обычный игрок (идеальный баланс)
+    ServeStatUiModel("8", "u8", "Дмитрий В.", 5, 5, 5, 5, 5, 5),
+
+    // 9. Обычный игрок
+    ServeStatUiModel("9", "u9", "Андрей С.", 0, 1, 10, 0, 1, 1),
+
+    // 10. Обычный игрок
+    ServeStatUiModel("10", "u10", "Сергей М.", 1, 1, 1, 1, 1, 1),
+
+    // 11. Игрок, который одновременно Текущий пользователь и MVP
+    // (должен иметь фон текущего пользователя и золотой жирный текст)
+    ServeStatUiModel("11", "u11", "Вы (Владимир Н.)", 6, 12, 3, 2, 1, 1, isCurrentUser = true, isMvp = true),
+
+    // 12. Обычный игрок
+    ServeStatUiModel("12", "u12", "Максим Ф.", 2, 3, 4, 5, 1, 2)
+)
+
+// === ПРЕВЬЮ ===
+@Preview(name = "ServeStatsTable - 12 валидных записей", showBackground = true, widthDp = 400, heightDp = 800)
 @Composable
-fun PreviewServeStatsTable_Small() {
-    val mockStats = listOf(
-        ServeStatUiModel("1", "u1", "Иванов", 5, 3, 2, 1, 0, 2, isMvp = true),
-        ServeStatUiModel("2", "u2", "Петров", 3, 1, 4, 0, 1, 3),
-        ServeStatUiModel("3", "u3", "Сидоров", 7, 0, 1, 2, 2, 1)
+fun PreviewServeStatsTable_12ValidRecords() {
+    val mockStatsV2 = listOf(
+        // 1. Текущий пользователь (стоит первым). Не MVP, не худший.
+        ServeStatUiModel("1", "u1", "Иван И.", 5, 5, 2, 1, 0, 2, isCurrentUser = true),
+
+        // 2. Обычный игрок
+        ServeStatUiModel("2", "u2", "Петр П.", 3, 4, 4, 0, 1, 3),
+
+        // 3. Обычный игрок
+        ServeStatUiModel("3", "u3", "Сидор С.", 1, 2, 1, 0, 5, 5),
+
+        // 4. MVP (жирный золотой текст)
+        ServeStatUiModel("4", "u4", "Алексей А.", 2, 10, 0, 3, 2, 2, isMvp = true),
+
+        // 5. Обычный игрок
+        ServeStatUiModel("5", "u5", "Александр С.", 8, 8, 8, 8, 6, 6),
+
+        // 6. Худший игрок (жирный красный текст)
+        ServeStatUiModel("6", "u6", "Николай К.", 0, 0, 0, 0, 8, 8, isWorst = true),
+
+        // 7. Обычный игрок
+        ServeStatUiModel("7", "u7", "Попов П.", 0, 1, 1, 0, 2, 2),
+
+        // 8. Обычный игрок (идеальный баланс)
+        ServeStatUiModel("8", "u8", "Дмитрий В.", 5, 5, 5, 5, 5, 5),
+
+        // 9. Обычный игрок
+        ServeStatUiModel("9", "u9", "Андрей С.", 0, 1, 10, 0, 1, 1),
+
+        // 10. Обычный игрок
+        ServeStatUiModel("10", "u10", "Сергей М.", 1, 1, 1, 1, 1, 1),
+
+        // 11. Игрок, который одновременно Текущий пользователь и MVP
+        // (должен иметь фон текущего пользователя и золотой жирный текст)
+        ServeStatUiModel("11", "u11", "Владимир Н.", 6, 12, 3, 2, 1, 1, ),
+
+        // 12. Обычный игрок
+        ServeStatUiModel("12", "u12", "Максим Ф.", 2, 3, 4, 5, 1, 2)
     )
+
     MaterialTheme {
         ServeStatsTable(
-            stats = mockStats,
-            modifier = Modifier.fillMaxWidth()
-        )
-    }
-}
-
-@Preview(name = "2. Много игроков", showBackground = true, widthDp = 350, heightDp = 500)
-@Composable
-fun PreviewServeStatsTable_Many() {
-    val manyStats = List(10) { index ->
-        ServeStatUiModel(
-            statId = "$index",
-            userId = "u$index",
-            userName = "Игрок ${index + 1}",
-            transitionBall = (0..5).random(),
-            ace = (0..5).random(),
-            grace = (0..5).random(),
-            net = (0..5).random(),
-            notReception = (0..5).random(),
-            out = (0..5).random(),
-            isMvp = index == 4
-        )
-    }
-    MaterialTheme {
-        ServeStatsTable(
-            stats = manyStats,
-            modifier = Modifier.fillMaxWidth()
-        )
-    }
-}
-
-@Preview(name = "3. Пустая таблица", showBackground = true, heightDp = 200)
-@Composable
-fun PreviewServeStatsTable_Empty() {
-    MaterialTheme {
-        ServeStatsTable(
-            stats = emptyList(),
-            modifier = Modifier.fillMaxWidth()
+            stats = mockStatsV2,
+            modifier = Modifier.padding(16.dp).fillMaxWidth()
         )
     }
 }

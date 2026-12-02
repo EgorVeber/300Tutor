@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
@@ -34,9 +35,11 @@ import com.v_points.app.ui_core.components.day.GamesListCardV4
 import com.v_points.app.ui_core.components.participant.ParticipantsCardCompactV2
 import com.v_points.app.ui_core.components.participant.PlayerUiModel
 import com.v_points.app.ui_core.components.participant.TeamParticipantsUiModel
+import com.v_points.app.ui_core.components.serve_stats.ServeStatUiModel
 import com.v_points.app.ui_core.components.serve_stats.ServeStatsTable
 import com.v_points.app.ui_core.components.serve_stats.ServeStatsTransposedTable
 import com.v_points.app.ui_core.components.serve_stats.mockStats
+import com.v_points.app.ui_core.components.serve_stats.mockStatsV2
 import ir.mahozad.android.component.Alignment
 import kotlinx.coroutines.launch
 
@@ -114,7 +117,6 @@ fun GamesScreenContent(
 
             HorizontalPager(
                 state = pagerState,
-                modifier = Modifier.padding(horizontal = 16.dp)
             ) { page ->
                 when (page) {
                     0 -> {
@@ -151,9 +153,9 @@ fun GamesScreenContent(
                         ) {
                             Box(
                                 modifier = Modifier.fillMaxSize(),
-                                contentAlignment = androidx.compose.ui.Alignment.Center
+                                contentAlignment = androidx.compose.ui.Alignment.TopCenter
                             ) {
-                                ServeStatsTable(modifier = Modifier.fillMaxSize(), mockStats)
+                                ServeStatsTable(stats = mockStatsV2)
                             }
                         }
                     }
@@ -166,47 +168,52 @@ fun GamesScreenContent(
 }
 
 
-@Preview(showBackground = true)
+
+@Preview(name = "ServeStatsTable - Все варианты", showBackground = true, widthDp = 400, heightDp = 750)
 @Composable
-fun GamesScreenContentPreview() {
-    val mockParticipantsWithRatingWithRating = TeamParticipantsUiModel(
-        teamOneName = "К1",
-        teamTwoName = "К2",
-        teamOnePlayers = listOf(
-            PlayerUiModel(id = "", "Иван", 67), PlayerUiModel(id = "", "Вячеслав", 72),
-            PlayerUiModel(id = "", "Максим", 80), PlayerUiModel(id = "", "Дима", 55),
-            PlayerUiModel(id = "", "Егор", 90), PlayerUiModel(id = "", "Вадим", 61)
-        ),
-        teamTwoPlayers = listOf(
-            PlayerUiModel(id = "", "Евгений", 65), PlayerUiModel(id = "", "Юля", 78),
-            PlayerUiModel(id = "", "Света", 45), PlayerUiModel(id = "", "Саша", 88),
-            PlayerUiModel(id = "", "Дарья", 70), PlayerUiModel(id = "", "Олеся", 59)
-        )
+fun PreviewServeStatsTable_AllVariants() {
+    val mockStats = listOf(
+        // 1. Явный лидер (много плюсов, мало минусов) + MVP
+        ServeStatUiModel("1", "u1", "Иван И.", 5, 10, 2, 1, 0, 2, isMvp = true),
+
+        // 2. Хороший игрок (плюсов больше, но не критично)
+        ServeStatUiModel("2", "u2", "Петр П.", 3, 4, 4, 0, 1, 3),
+
+        // 3. Игрок с перевесом в минус
+        ServeStatUiModel("3", "u3", "Сидор С.", 1, 0, 1, 0, 5, 5),
+
+        // 4. Идеальный баланс (поровну)
+        ServeStatUiModel("4", "u4", "Алексей А.", 2, 3, 0, 3, 2, 6),
+
+        // 5. Очень много действий, но и ошибок хватает
+        ServeStatUiModel("5", "u5", "Александр С.", 8, 8, 8, 8, 6, 6),
+
+        // 6. Игрок-невидимка (все по нулям)
+        ServeStatUiModel("6", "u6", "Николай К.", 0, 0, 0, 0, 0, 0),
+
+        // 7. MVP с отрицательным балансом (бывает и такое, например, по голосованию)
+        ServeStatUiModel("7", "u7", "Попов П.", 0, 1, 1, 0, 8, 8, isMvp = true),
+
+        // 8. Ровный середнячок
+        ServeStatUiModel("8", "u8", "Дмитрий В.", 5, 5, 5, 5, 5, 5),
+
+        // 9. Специалист по приему
+        ServeStatUiModel("9", "u9", "Андрей С.", 0, 1, 10, 0, 1, 1),
+
+        // 10. Специалист по подачам (эйсам)
+        ServeStatUiModel("10", "u10", "Сергей М.", 1, 12, 0, 1, 2, 2),
+
+        // 11. Много брака
+        ServeStatUiModel("11", "u11", "Владимир Н.", 1, 1, 1, 1, 10, 10),
+
+        // 12. Еще один лидер
+        ServeStatUiModel("12", "u12", "Максим Ф.", 6, 6, 6, 6, 2, 2)
     )
 
     MaterialTheme {
-        GamesScreenContent(
-            state = MutableGamesState().apply {
-                title = "17 Октября 2026"
-                gamesContentState = GamesContentState.Content(
-                    gamesBlock = listOf(
-                        GameUiModel("1", "Игра 1", "3 : 1", 5, 5),
-                        GameUiModel("2", "Игра 2", "2 : 3", 4, 4),
-                        GameUiModel("2", "Игра 2", "2 : 3", 4, 4),
-                        GameUiModel("2", "Игра 2", "2 : 3", 4, 4),
-                        GameUiModel("2", "Игра 2", "2 : 3", 4, 4),
-                        GameUiModel("2", "Игра 2", "2 : 3", 4, 4),
-                        GameUiModel("2", "Игра 2", "2 : 3", 4, 4),
-                        GameUiModel("2", "Игра 2", "2 : 3", 4, 4),
-                        GameUiModel("2", "Игра 2", "2 : 3", 4, 4),
-                        GameUiModel("2", "Игра 2", "2 : 3", 4, 4),
-                        GameUiModel("2", "Игра 2", "2 : 3", 4, 4),
-                        GameUiModel("2", "Игра 2", "2 : 3", 4, 4),
-                    ),
-                    participantsBlock = mockParticipantsWithRatingWithRating
-                )
-            },
-            onAction = {},
+        ServeStatsTable(
+            stats = mockStats,
+            modifier = Modifier.padding(16.dp).fillMaxWidth()
         )
     }
 }
