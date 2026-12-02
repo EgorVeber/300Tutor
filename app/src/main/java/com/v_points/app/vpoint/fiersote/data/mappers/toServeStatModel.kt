@@ -30,10 +30,11 @@ fun ServeStatJsonResponse.toServeStatModel(): ServeStatJsonGameModel {
 // Маппер для всего документа
 fun JsonGameResponse.toJsonGameModel(): JsonGameModel {
     val validId = id ?: error("JsonGameResponse: id null")
-    val validTimestamp = timestamp ?: error("JsonGameResponse: timestamp null")
+    // Конвертируем Firestore Timestamp в Long (миллисекунды)
+    val validTimestamp = timestamp?.toDate()?.time ?: error("JsonGameResponse: timestamp null")
+
     val jsonString = data ?: error("JsonGameResponse: data null")
 
-    // Парсим строку JSON в список Response-объектов
     val type = object : TypeToken<List<ServeStatJsonResponse>>() {}.type
     val statsResponse: List<ServeStatJsonResponse> = try {
         Gson().fromJson(jsonString, type) ?: emptyList()
@@ -41,7 +42,6 @@ fun JsonGameResponse.toJsonGameModel(): JsonGameModel {
         error("Ошибка парсинга JSON в data: ${e.message}")
     }
 
-    // Маппим каждый элемент
     val statsModels = statsResponse.mapNotNull { response ->
         runCatching { response.toServeStatModel() }
             .onFailure { e -> println("Ошибка маппинга стата: ${e.message}") }

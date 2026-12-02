@@ -38,11 +38,7 @@ class CreateServeFragment : BaseFragment(AppLayout.create_serve_fragment) {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        applyWindowColor(UiCoreAttr.contentBackground)
-        WindowInsetsControllerCompat(requireActivity().window, view).isAppearanceLightStatusBars =
-            true
-
-        (view as androidx.compose.ui.platform.ComposeView).setComposeContent {
+        (view as androidx.compose.ui.platform.ComposeView).setComposeContent(insets = null) {
             CreateServeScreen(
                 viewModel = viewModel,
                 onBackClick = { findNavController().popBackStack() }
