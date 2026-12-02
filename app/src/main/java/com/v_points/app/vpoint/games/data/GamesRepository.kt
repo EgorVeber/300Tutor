@@ -2,8 +2,11 @@ package com.v_points.app.vpoint.games.data
 
 import com.v_points.app.vpoint.fiersote.data.FirestoreDataSource
 import com.v_points.app.vpoint.fiersote.data.mappers.toGameModel
+import com.v_points.app.vpoint.fiersote.data.mappers.toJsonGameModel
 import com.v_points.app.vpoint.fiersote.data.models.GameResponse
+import com.v_points.app.vpoint.fiersote.data.models.json_games.JsonGameResponse
 import com.v_points.app.vpoint.fiersote.domain.GameModel
+import com.v_points.app.vpoint.fiersote.domain.json_games.JsonGameModel
 import javax.inject.Inject
 
 class GamesRepository @Inject constructor(
@@ -20,4 +23,17 @@ class GamesRepository @Inject constructor(
     suspend fun addGameToDay(game: GameModel): String {
         return dataSource.addGameToDay(game)
     }
+
+    suspend fun getAllJsonGames(): List<JsonGameModel> {
+        return dataSource.getAllJsonGames().mapNotNull { doc ->
+            runCatching {
+                val response = doc.toObject(JsonGameResponse::class.java)
+                    ?: error("Не удалось распарсить JsonGameResponse для ${doc.id}")
+                response.toJsonGameModel()
+            }.onFailure { e ->
+                println("Ошибка обработки документа ${doc.id}: ${e.message}")
+            }.getOrNull()
+        }
+    }
+
 }

@@ -88,6 +88,12 @@ class FirestoreDataSource @Inject constructor(
     suspend fun getAllServeStats(): List<DocumentSnapshot> =
         firebaseFirestore.collectionGroup(SERVE_STATS_COLLECTION).get().await().documents
 
+    suspend fun getAllJsonGames(): List<DocumentSnapshot> =
+        firebaseFirestore.collection("jsonGames")
+            .get()
+            .await()
+            .documents
+
     companion object {
         const val USERS_COLLECTION = "users"
         const val ROLES_COLLECTION = "roles"
@@ -97,5 +103,6 @@ class FirestoreDataSource @Inject constructor(
         const val GAME_DAYS_COLLECTION = "gameDays"
         const val GAMES_COLLECTION = "games"
         const val USER_STATS_COLLECTION = "userStats"
+        const val JSON_GAMES_COLLECTION = "jsonGames"
     }
 }
